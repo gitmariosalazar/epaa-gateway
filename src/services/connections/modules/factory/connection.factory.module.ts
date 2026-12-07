@@ -15,6 +15,9 @@ import { InspectionOrderGatewayModule } from '../inspection-order/infrastructure
 import { InstallationOrderGatewayModule } from '../installation-order/infrastructure/modules/installation-order.gateway.module';
 import { InstallationReportGatewayModule } from '../installation-report/infrastructure/modules/installation-report.gateway.module';
 import { StateHistoryGatewayModule } from '../state-history/infrastructure/modules/state-history.gateway.module';
+import { OwnerProcessGatewayModule } from '../owner-process/infrastructure/modules/owner-process.gateway.module';
+import { SuspensionProcessGatewayModule } from '../suspension-process/infrastructure/modules/suspension-process.gateway.module';
+import { BenefitProcessGatewayModule } from '../benefit-process/infrastructure/modules/benefit-process.gateway.module';
 
 @Module({
   imports: [
@@ -38,6 +41,12 @@ import { StateHistoryGatewayModule } from '../state-history/infrastructure/modul
     InstallationReportGatewayModule,
     // State management module for connection state history & catalog
     StateHistoryGatewayModule,
+    // Módulo de Cambio de Propietario / Titularidad de Acometida (Trámite 3)
+    OwnerProcessGatewayModule,
+    // Módulo de Suspensión de Servicio Temporal y Definitiva (Trámite 7)
+    SuspensionProcessGatewayModule,
+    // Módulo de Beneficios Sociales Tercera Edad y Discapacidad (Trámites 5 y 6)
+    BenefitProcessGatewayModule,
   ],
   controllers: [],
   providers: [],

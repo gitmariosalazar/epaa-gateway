@@ -9,6 +9,37 @@ import { MONTHS } from '../../../../../../shared/consts/months';
  * schema. No I/O, no framework dependencies — trivially unit-testable (SRP).
  */
 export class ReadingLegacyMapper {
+  private static resolveYearAndMonth(
+    response: ReadingResponse,
+    readingMonth?: string | null,
+  ): { year: number; month: string } {
+    const fallbackDate = response.readingDate
+      ? new Date(response.readingDate)
+      : new Date();
+    const validFallbackDate = Number.isNaN(fallbackDate.getTime())
+      ? new Date()
+      : fallbackDate;
+
+    const fallbackYear = validFallbackDate.getUTCFullYear();
+    const fallbackMonth = MONTHS[validFallbackDate.getUTCMonth() + 1];
+
+    if (readingMonth && readingMonth.includes('-')) {
+      const [yearPart, monthPart] = readingMonth.trim().split('-');
+      const parsedYear = parseInt(yearPart, 10);
+      const parsedMonth = MONTHS[parseInt(monthPart, 10)];
+
+      return {
+        year: Number.isNaN(parsedYear) ? fallbackYear : parsedYear,
+        month: parsedMonth ?? fallbackMonth,
+      };
+    }
+
+    return {
+      year: fallbackYear,
+      month: fallbackMonth,
+    };
+  }
+
   static toCreateReadingLegacyRequest(
     response: ReadingResponse,
     username: string | undefined,
@@ -33,27 +64,9 @@ export class ReadingLegacyMapper {
         : '';
     reading.username = username ?? '';
 
-    if (readingMonth && readingMonth.includes('-')) {
-      const [yearPart, monthPart] = readingMonth.split('-');
-      const parsedMonth = MONTHS[parseInt(monthPart, 10)];
-      reading.year =
-        Number(yearPart) ||
-        (response.readingDate
-          ? new Date(response.readingDate).getFullYear()
-          : new Date().getFullYear());
-      reading.month =
-        parsedMonth ??
-        (response.readingDate
-          ? MONTHS[new Date(response.readingDate).getMonth() + 1]
-          : MONTHS[new Date().getMonth() + 1]);
-    } else {
-      reading.year = response.readingDate
-        ? new Date(response.readingDate).getFullYear()
-        : new Date().getFullYear();
-      reading.month = response.readingDate
-        ? MONTHS[new Date(response.readingDate).getMonth() + 1]
-        : MONTHS[new Date().getMonth() + 1];
-    }
+    const { year, month } = this.resolveYearAndMonth(response, readingMonth);
+    reading.year = year;
+    reading.month = month;
 
     reading.readingValue = null;
     return reading;
@@ -61,20 +74,20 @@ export class ReadingLegacyMapper {
 
   static toUpdateReadingLegacyContext(
     response: ReadingResponse,
-    readingMonth: string,
+    readingMonth: string | null | undefined,
     username: string | undefined,
     meterStatus: string | null = null,
   ): {
     request: UpdateReadingLegacyRequest;
     params: FindCurrentReadingParams;
   } {
-    const [yearPart, monthPart] = readingMonth.split('-');
+    const { year, month } = this.resolveYearAndMonth(response, readingMonth);
 
     const request = new UpdateReadingLegacyRequest();
     request.sector = response.sector!;
     request.account = response.account!;
-    request.year = Number(yearPart);
-    request.month = MONTHS[parseInt(monthPart)];
+    request.year = year;
+    request.month = month;
     request.incomeCode = response.rentalIncomeCode;
     request.currentReading = response.currentReading ?? 0;
     request.previousReading = response.previousReading ?? 0;

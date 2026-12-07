@@ -16,7 +16,7 @@ export class NotificationValidationMatrixRowResponse {
   @ApiProperty({ example: 'Analista Revisor' })
   destinationRole: string;
 
-  @ApiProperty({ example: 'acometidas.solicitud.id_analista' })
+  @ApiProperty({ example: 'tramites.solicitud.id_analista' })
   destinationSource: string;
 
   @ApiProperty({ example: 'connection' })

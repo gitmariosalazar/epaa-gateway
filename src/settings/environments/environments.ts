@@ -159,6 +159,7 @@ interface EnvironmentVariables {
   JWT_ACCESS_TOKEN_SECRET: string;
   JWT_ACCESS_EXPIRATION: string;
   JWT_REFRESH_EXPIRATION: string;
+  DOCUMENTS_STORAGE_PATH: string;
   APP_API_KEY: string;
 }
 
@@ -318,6 +319,9 @@ const envVarsSchema: Joi.ObjectSchema<EnvironmentVariables> = Joi.object({
   JWT_REFRESH_EXPIRATION: Joi.string().required(),
   FILE_STORAGE_PATH: Joi.string().required(),
   APP_API_KEY: Joi.string().required(),
+  DOCUMENTS_STORAGE_PATH: Joi.string()
+    .optional()
+    .default('/home/sigepaa/sigepaa/documents'),
 }).unknown();
 
 const { error, value: envVars } = envVarsSchema.validate(process.env);
@@ -583,4 +587,5 @@ export const environments = {
   JWT_REFRESH_EXPIRATION: envVars.JWT_REFRESH_EXPIRATION,
   FILE_STORAGE_PATH: envVars.FILE_STORAGE_PATH,
   APP_API_KEY: envVars.APP_API_KEY,
+  DOCUMENTS_STORAGE_PATH: envVars.DOCUMENTS_STORAGE_PATH,
 };

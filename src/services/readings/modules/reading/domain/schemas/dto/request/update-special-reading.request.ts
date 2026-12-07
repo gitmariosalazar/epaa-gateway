@@ -125,4 +125,12 @@ export class UpdateSpecialReadingRequest {
     type: [PhotoInputDto],
   })
   images?: (string | PhotoInputDto)[];
+
+  @ApiProperty({
+    example: '2024-06',
+    description: 'Mes de la lectura',
+    type: String,
+    required: false,
+  })
+  readingMonth?: string | null;
 }

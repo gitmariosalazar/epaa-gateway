@@ -32,7 +32,7 @@ export class UpdateSpecialReadingUseCase {
     readingRequest: UpdateSpecialReadingRequest,
     updateUserId: string | undefined,
     username: string | undefined,
-    readingMonth: string, // We might need to pass this explicitly if it's not in the request
+    readingMonth?: string | null,
   ): Promise<ReadingResponse> {
     const response = await sendKafkaRequest<ReadingResponse>(
       this.kafkaProxy.send(
@@ -42,19 +42,50 @@ export class UpdateSpecialReadingUseCase {
       ),
     );
 
+    const resolvedReadingMonth = this.resolveReadingMonth(
+      readingMonth ?? readingRequest.readingMonth,
+      response.readingDate,
+    );
+
     const { request, params } =
       ReadingLegacyMapper.toUpdateReadingLegacyContext(
         response,
-        readingMonth,
+        resolvedReadingMonth,
         username,
         readingRequest.meterStatus ?? null,
       );
     this.legacySync.syncUpdateSpecialReadingLegacy(params, request);
     this.realtimeNotifier.notifyReadingUpdated(
       response.sector ?? 0,
-      readingMonth,
+      resolvedReadingMonth,
     );
 
     return response;
+  }
+
+  private resolveReadingMonth(
+    requestedMonth: string | null | undefined,
+    readingDate: Date | string | null | undefined,
+  ): string {
+    const normalized =
+      typeof requestedMonth === 'string' ? requestedMonth.trim() : '';
+    if (/^\d{4}-\d{1,2}$/.test(normalized)) {
+      const [year, month] = normalized.split('-');
+      return `${year}-${month.padStart(2, '0')}`;
+    }
+
+    if (readingDate) {
+      const parsedDate = new Date(readingDate);
+      if (!Number.isNaN(parsedDate.getTime())) {
+        return `${parsedDate.getUTCFullYear()}-${(parsedDate.getUTCMonth() + 1)
+          .toString()
+          .padStart(2, '0')}`;
+      }
+    }
+
+    const now = new Date();
+    return `${now.getFullYear()}-${(now.getMonth() + 1)
+      .toString()
+      .padStart(2, '0')}`;
   }
 }

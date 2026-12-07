@@ -9,7 +9,7 @@ export class SubmitWithDocumentsRequest {
   @ApiProperty({
     example: '1003938477',
     description:
-      'Cédula/RUC del cliente (id_cliente en acometidas.solicitud — varchar 13)',
+      'Cédula/RUC del cliente (id_cliente en tramites.solicitud — varchar 13)',
     type: String,
   })
   clientId!: string;
@@ -92,6 +92,24 @@ export class SubmitWithDocumentsRequest {
     type: String,
   })
   documentTypeIds!: string;
+
+  @ApiProperty({
+    example: 1,
+    description:
+      'ID del tipo de trámite en tramites.tipo_solicitud (1: NUEVA_ACOMETIDA, 2: CAMBIO_MEDIDOR, 3: CAMBIO_TITULAR, etc.)',
+    required: false,
+    type: Number,
+  })
+  requestTypeId?: number;
+
+  @ApiProperty({
+    example: '1001-01',
+    description:
+      'ID de acometida vinculada para trámites existentes (cambio de titular, suspensión, cambio de medidor)',
+    required: false,
+    type: String,
+  })
+  acometidaId?: string;
 
   @ApiProperty({
     description:

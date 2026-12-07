@@ -641,6 +641,8 @@ export class RequestGatewayController {
           ? JSON.parse(body.additionalInfo as unknown as string)
           : {},
         documents,
+        requestTypeId: body.requestTypeId ? Number(body.requestTypeId) : 1,
+        acometidaId: body.acometidaId ?? null,
       };
 
       this.logger.log(

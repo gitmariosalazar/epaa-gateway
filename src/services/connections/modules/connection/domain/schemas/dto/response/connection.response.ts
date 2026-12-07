@@ -39,6 +39,9 @@ export interface ConnectionResponse {
 
 export interface LastReadingResponse {
   cadastralKey: string;
+  cardId: string;
+  clientName: string;
+  meterNumber: string;
   readingDate: string | Date;
   readingTime: string;
   readingMonth: string;

@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Req,
+  Res,
   UseGuards,
   UploadedFile,
   UseInterceptors,
@@ -22,11 +23,17 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { Response } from 'express';
+import { join } from 'path';
 import { environments } from '../../../../../../settings/environments/environments';
 import { ApiResponse } from '../../../../../../shared/errors/responses/ApiResponse';
 import { sendKafkaRequest } from '../../../../../../shared/utils/kafka/send.kafka.request';
 import { AuthGuard } from '../../../../../../auth/guard/auth.guard';
+import { AllowedUserTypes } from '../../../../../../auth/decorator/allowed-user-types.decorator';
 import { KafkaProxyService } from '../../../../../../shared/kafka/kafka-proxy.service';
+import { ResolveProtectedFileUseCase } from '../../../../../../shared/files/application/use-cases/resolve-protected-file.use-case';
+import { FileDisposition } from '../../../../../../shared/files/domain/ports/file-storage.port';
+import { HttpFileStreamPresenter } from '../../../../../../shared/files/infrastructure/presenters/http-file-stream.presenter';
 import axios from 'axios';
 import {
   UploadDocumentDto,
@@ -49,6 +56,8 @@ export class DocumentsGatewayController {
     @Inject(environments.GATEWAY_DOCUMENTS_KAFKA_CLIENT)
     private readonly documentsClient: ClientKafka,
     private readonly kafkaProxy: KafkaProxyService,
+    private readonly resolveProtectedFileUseCase: ResolveProtectedFileUseCase,
+    private readonly httpFileStreamPresenter: HttpFileStreamPresenter,
   ) {}
 
   @Post('upload')
@@ -232,7 +241,38 @@ export class DocumentsGatewayController {
     }
   }
 
+  @Get(':id/preview')
+  @AllowedUserTypes('employee', 'customer')
+  @ApiOperation({
+    summary: 'Method GET - Preview protected document inline by ID',
+    description:
+      'Streams the physical document inline (browser preview) using metadata from documents-service. Supports PDFs, images, and Office documents.',
+  })
+  @ApiParam({ name: 'id', description: 'Document UUID' })
+  async previewById(
+    @Param('id') id: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    await this.streamDocumentById(id, 'inline', response);
+  }
+
+  @Get(':id/download')
+  @AllowedUserTypes('employee', 'customer')
+  @ApiOperation({
+    summary: 'Method GET - Download protected document as attachment by ID',
+    description:
+      'Streams the physical document as a downloadable attachment using metadata from documents-service.',
+  })
+  @ApiParam({ name: 'id', description: 'Document UUID' })
+  async downloadById(
+    @Param('id') id: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    await this.streamDocumentById(id, 'attachment', response);
+  }
+
   @Get(':id')
+  @AllowedUserTypes('employee', 'customer')
   @ApiOperation({
     summary: 'Method GET - Get document metadata by ID',
     description:
@@ -259,6 +299,31 @@ export class DocumentsGatewayController {
         err.stack,
       );
       throw new RpcException(err as string | object);
+    }
+  }
+
+  private async streamDocumentById(
+    id: string,
+    disposition: FileDisposition,
+    response: Response,
+  ): Promise<void> {
+    try {
+      const doc: DocumentResponseDto = await sendKafkaRequest(
+        this.kafkaProxy.send(this.documentsClient, 'documents.get-by-id', id),
+      );
+
+      const resource =
+        await this.resolveProtectedFileUseCase.executeByBaseDirectory({
+          baseDirectory: environments.DOCUMENTS_STORAGE_PATH,
+          relativePath: join(doc.storage_bucket, doc.storage_path),
+          disposition,
+          mimeTypeOverride: doc.mime_type,
+          downloadFileName: doc.nombre_original,
+        });
+
+      this.httpFileStreamPresenter.send(resource, response);
+    } catch (error: unknown) {
+      this.httpFileStreamPresenter.handleError(error, response);
     }
   }
 

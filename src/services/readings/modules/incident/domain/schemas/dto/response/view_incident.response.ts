@@ -98,6 +98,9 @@ export interface IncidentDetailRowResponse {
     | 'WEB_USUARIO';
   currentPriority: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
   reportDate: string; // ISO 8601 Date string
+  clientIdIncident: string;
+  userReportId: string;
+  clientUserIdIncident: string;
   latitude: number | null;
   longitude: number | null;
 

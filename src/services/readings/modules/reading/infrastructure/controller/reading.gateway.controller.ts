@@ -187,6 +187,9 @@ export class ReadingGatewayController {
     @Query('yearAndMonth') yearAndMonth?: string,
   ): Promise<ApiResponse> {
     try {
+      this.logger.log(
+        `Finding reading for updated with cadastral key ${cadastralKey} and yearAndMonth: ${yearAndMonth}`,
+      );
       const response = await sendKafkaRequest(
         this.kafkaProxy.send(
           this.readingClient,
@@ -220,6 +223,9 @@ export class ReadingGatewayController {
     @Req() request: Request,
   ): Promise<ApiResponse> {
     try {
+      this.logger.log(
+        `Updating current reading with reading ID ${readingId} and request: ${JSON.stringify(readingRequest)}`,
+      );
       const updateUserId = this.extractUserId(request);
       const { username } = this.extractUsername(request);
       const response = await this.updateCurrentReadingUseCase.execute(
@@ -273,6 +279,9 @@ export class ReadingGatewayController {
     @Req() request: Request,
   ): Promise<ApiResponse> {
     try {
+      this.logger.log(
+        `Updating special reading with reading ID ${readingId} and request: ${JSON.stringify(body)}`,
+      );
       const userPayload: AccessTokenPayload = (request as any)['user'];
       const readingRequest = this.buildSpecialReadingRequest(
         body,
@@ -291,18 +300,18 @@ export class ReadingGatewayController {
 
       const updateUserId = userPayload?.sub;
       const username = userPayload?.username;
-
-      // Default to current month if not provided in request, but this is a special reading,
-      // it should be provided, or we pass a generic month. We'll pass current month as default for sync.
-      const date = new Date();
-      const currentMonth = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+      const requestedMonth =
+        typeof readingRequest.readingMonth === 'string' &&
+        readingRequest.readingMonth.trim() !== ''
+          ? readingRequest.readingMonth.trim()
+          : undefined;
 
       const response = await this.updateSpecialReadingUseCase.execute(
         readingId,
         readingRequest,
         updateUserId,
         username,
-        currentMonth,
+        requestedMonth,
       );
 
       return new ApiResponse(

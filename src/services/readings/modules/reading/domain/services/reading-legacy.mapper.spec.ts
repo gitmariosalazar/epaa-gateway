@@ -91,5 +91,40 @@ describe('ReadingLegacyMapper', () => {
       expect(params.year).toBe(2025);
       expect(params.month).toBe('JUNIO');
     });
+
+    it('should map 2026-10 to year 2026 and month OCTUBRE', () => {
+      const { request, params } =
+        ReadingLegacyMapper.toUpdateReadingLegacyContext(
+          {
+            ...baseResponse,
+            readingCode: 'L-EPAA-000002524580',
+          },
+          '2026-10',
+          'operador1',
+          'NORMAL',
+        );
+
+      expect(params).toEqual({
+        sector: 14,
+        account: 293,
+        year: 2026,
+        month: 'OCTUBRE',
+        readingId: 'L-EPAA-000002524580',
+      });
+      expect(request.year).toBe(2026);
+      expect(request.month).toBe('OCTUBRE');
+    });
+
+    it('should fallback to response.readingDate when readingMonth is missing or malformed', () => {
+      const { params } = ReadingLegacyMapper.toUpdateReadingLegacyContext(
+        baseResponse,
+        undefined,
+        'operador1',
+        'NORMAL',
+      );
+
+      expect(params.year).toBe(2026);
+      expect(params.month).toBe('OCTUBRE');
+    });
   });
 });

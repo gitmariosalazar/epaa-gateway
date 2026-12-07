@@ -41,6 +41,12 @@ export class KafkaProxyService {
     installation_report: 'connection_topic',
     state_history: 'connection_topic',
     'state-history': 'connection_topic',
+    owner_process: 'connection_topic',
+    'owner-process': 'connection_topic',
+    suspension_process: 'connection_topic',
+    'suspension-process': 'connection_topic',
+    benefit_process: 'connection_topic',
+    'benefit-process': 'connection_topic',
     // Microservicio de notificaciones
     notifications: 'notifications_topic',
     // Otros servicios

@@ -275,9 +275,11 @@ export class WorkTypeGatewayController {
           {},
         ),
       );
+      /*
       this.logger.log(
         `Departments retrieved successfully: ${JSON.stringify(response)}`,
       );
+      */
       return new ApiResponse(
         `Departments retrieved successfully!`,
         response,
