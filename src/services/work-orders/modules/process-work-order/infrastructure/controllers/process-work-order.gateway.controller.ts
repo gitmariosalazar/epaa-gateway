@@ -58,6 +58,7 @@ import { AddWorkOrderMaterialsBatchRequest } from '../../domain/dto/request/add-
 import { AddWorkersBatchToWorkOrderRequest } from '../../domain/dto/request/add-workers-batch-to-work-order.request';
 import { AccessTokenPayload } from '../../../../../../shared/utils/interfaces/user.payload';
 import { extractUserParams } from '../../../../utils/extract-user-params.util';
+import { WorkOrderAttachmentReferencePolicy } from '../../domain/policies/work-order-attachment-reference.policy';
 
 const WORK_ORDERS_UPLOAD_DIR = '/home/sigepaa/sigepaa/images/work_orders';
 
@@ -610,7 +611,7 @@ export class ProcessWorkOrderGatewayController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['workOrderId', 'createdByUserId', 'files'],
+      required: ['workOrderId'],
       properties: {
         workOrderId: {
           type: 'string',
@@ -632,7 +633,13 @@ export class ProcessWorkOrderGatewayController {
           type: 'array',
           items: { type: 'string', format: 'binary' },
           description:
-            'Archivos adjuntos — cualquier tipo MIME aceptado. Mínimo 1, máximo 10.',
+            'Archivos adjuntos nuevos — cualquier tipo MIME aceptado. Máximo 10.',
+        },
+        existingFilePaths: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'Rutas de archivos ya almacenados en disco (p. ej. fotos de incidentes: $/images/incidents/...) para registrar la referencia en BD sin duplicar el archivo físico.',
         },
       },
     },
@@ -641,22 +648,30 @@ export class ProcessWorkOrderGatewayController {
     @Body()
     body: {
       workOrderId: string;
-      createdByUserId: string;
+      createdByUserId?: string;
       evidenceStageCode?: string;
+      existingFilePaths?: string | string[];
     },
     @UploadedFiles() files: Express.Multer.File[],
     @Req() request: Request,
   ): Promise<ApiResponse> {
     try {
-      if (!files || files.length === 0) {
+      const uploadedFiles = files ?? [];
+      const existingRefs = WorkOrderAttachmentReferencePolicy.normalizeMany(
+        body.existingFilePaths,
+      );
+
+      if (uploadedFiles.length === 0 && existingRefs.length === 0) {
         throw new BadRequestException(
-          'Debe adjuntar al menos un archivo en el campo "files".',
+          'Debe adjuntar al menos un archivo en "files" o proporcionar rutas en "existingFilePaths".',
         );
       }
 
+      const authUserId = this.extractAuthUserId(request);
       const results: unknown[] = [];
 
-      for (const file of files) {
+      // 1. Archivos físicos nuevos (flujo estándar — sin cambios)
+      for (const file of uploadedFiles) {
         // Renombrar cada archivo temporal a nombre definitivo
         const finalFilename = `wo-${body.workOrderId}-${Date.now()}-${Math.round(Math.random() * 1e9)}${extname(file.originalname)}`;
         const finalPath = join(WORK_ORDERS_UPLOAD_DIR, finalFilename);
@@ -671,10 +686,33 @@ export class ProcessWorkOrderGatewayController {
             'work-orders.process-work-order.add-work-order-attachment',
             {
               workOrderId: body.workOrderId,
-              createdByUserId: this.extractAuthUserId(request),
+              createdByUserId: authUserId,
               fileName: file.originalname,
               fileType: file.mimetype,
               fileUrl,
+              evidenceStageCode: body.evidenceStageCode,
+            },
+          ),
+        );
+        results.push(response);
+      }
+
+      // 2. Referencias a archivos existentes (p. ej. fotos de incidentes — sin duplicar en disco)
+      for (const ref of existingRefs) {
+        this.logger.log(
+          `Work order existing attachment linked (no copy): ${ref.fileUrl}`,
+        );
+
+        const response = await sendKafkaRequest(
+          this.kafkaProxy.send(
+            this.workOrderKafkaClient,
+            'work-orders.process-work-order.add-work-order-attachment',
+            {
+              workOrderId: body.workOrderId,
+              createdByUserId: authUserId,
+              fileName: ref.fileName,
+              fileType: ref.fileType,
+              fileUrl: ref.fileUrl,
               evidenceStageCode: body.evidenceStageCode,
             },
           ),

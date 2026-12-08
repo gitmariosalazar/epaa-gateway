@@ -29,8 +29,19 @@ export class AddWorkOrderAttachmentRequest {
   @ApiProperty({
     type: 'array',
     items: { type: 'string', format: 'binary' },
+    required: false,
     description:
-      'Archivos adjuntos (mín. 1, máx. 10) — cualquier tipo MIME aceptado (imagen, PDF, Word, Excel, ZIP, etc.).',
+      'Archivos adjuntos (máx. 10) — cualquier tipo MIME aceptado. Opcional si se envía existingFilePaths.',
   })
-  files!: Express.Multer.File[];
+  files?: Express.Multer.File[];
+
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'string' },
+    required: false,
+    example: ['$/images/incidents/2-321-1794835059479-287378455.jpg'],
+    description:
+      'Rutas existentes (p. ej. fotos ya almacenadas del incidente) para referenciarlas en la OT sin duplicar el archivo físico.',
+  })
+  existingFilePaths?: string | string[];
 }

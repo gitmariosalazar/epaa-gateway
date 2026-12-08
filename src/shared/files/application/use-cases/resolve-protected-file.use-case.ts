@@ -1,11 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { FileCategoryNotFoundError } from '../../domain/errors/file-serve.errors';
+import {
+  FileCategoryNotFoundError,
+  FileNotFoundOnDiskError,
+} from '../../domain/errors/file-serve.errors';
 import {
   FILE_STORAGE_PORT,
   FileDisposition,
   IFileStoragePort,
   ResolvedFileResource,
 } from '../../domain/ports/file-storage.port';
+import { FILE_CATEGORY_FALLBACK_MAP } from '../../files-type.map';
 
 export interface ResolveByCategoryInput {
   readonly category: string;
@@ -44,14 +48,50 @@ export class ResolveProtectedFileUseCase {
       );
     }
 
-    return this.fileStorage.openFileStream({
-      baseDirectory,
-      relativePath: input.relativePath,
-      allowSubdirectories: input.allowSubdirectories,
-      disposition: input.disposition,
-      mimeTypeOverride: input.mimeTypeOverride,
-      downloadFileName: input.downloadFileName,
-    });
+    try {
+      return await this.fileStorage.openFileStream({
+        baseDirectory,
+        relativePath: input.relativePath,
+        allowSubdirectories: input.allowSubdirectories,
+        disposition: input.disposition,
+        mimeTypeOverride: input.mimeTypeOverride,
+        downloadFileName: input.downloadFileName,
+      });
+    } catch (error: unknown) {
+      if (
+        !(error instanceof FileNotFoundOnDiskError) ||
+        input.allowSubdirectories
+      ) {
+        throw error;
+      }
+
+      const fallbackCategories = FILE_CATEGORY_FALLBACK_MAP[input.category];
+      if (!fallbackCategories || fallbackCategories.length === 0) {
+        throw error;
+      }
+
+      for (const fallbackCategory of fallbackCategories) {
+        const fallbackDir =
+          this.fileStorage.resolveCategoryDirectory(fallbackCategory);
+        if (!fallbackDir) continue;
+        try {
+          return await this.fileStorage.openFileStream({
+            baseDirectory: fallbackDir,
+            relativePath: input.relativePath,
+            allowSubdirectories: false,
+            disposition: input.disposition,
+            mimeTypeOverride: input.mimeTypeOverride,
+            downloadFileName: input.downloadFileName,
+          });
+        } catch (fallbackError: unknown) {
+          if (!(fallbackError instanceof FileNotFoundOnDiskError)) {
+            throw fallbackError;
+          }
+        }
+      }
+
+      throw error;
+    }
   }
 
   async executeByBaseDirectory(

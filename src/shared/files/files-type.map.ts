@@ -26,3 +26,14 @@ export const FILE_TYPE_DIR_MAP: Record<string, string> = {
     'sigepaa-documents',
   ),
 };
+
+/**
+ * Explicit read-only category fallback map (OCP).
+ * Allows shared flat-file references (e.g. an incident photo linked to a work order
+ * without physical duplication) to be resolved securely if requested under `work_orders`.
+ */
+export const FILE_CATEGORY_FALLBACK_MAP: Readonly<
+  Record<string, readonly string[]>
+> = {
+  work_orders: ['incidents'],
+};
