@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { ClientKafka, RpcException } from '@nestjs/microservices';
 import { KafkaProxyService } from '../../../../../../shared/kafka/kafka-proxy.service';
-import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { environments } from '../../../../../../settings/environments/environments';
 import { sendKafkaRequest } from '../../../../../../shared/utils/kafka/send.kafka.request';
 import { ApiResponse } from '../../../../../../shared/errors/responses/ApiResponse';
@@ -38,6 +38,10 @@ import {
   AgreementsCustomerParams,
   AgreementsParams,
 } from '../../domain/schemas/dto/request/agreements.params';
+import {
+  FacilitoDailyCollectionDetailResponse,
+  FacilitoGroupedReportResponse,
+} from '../../domain/schemas/dto/response/facilito-collection.response';
 
 @Controller('accounting')
 @ApiTags('Accounting - Legacy')
@@ -333,6 +337,106 @@ export class AccountingLegacyGatewayController {
         err.stack,
       );
       throw new RpcException(err as string | object);
+    }
+  }
+
+  @Get('get-facilito-grouped-report-by-date/:date')
+  @ApiOperation({
+    summary: 'Method GET - Get Facilito Grouped Report by Date (Legacy)',
+    description:
+      'Obtiene el reporte diario agrupado de recaudación Facilito (corte de caja 16:00 del día anterior a 15:59:59 del día indicado).',
+  })
+  @ApiParam({
+    name: 'date',
+    required: true,
+    type: String,
+    example: '2026-12-08',
+    description: 'Fecha de cierre de caja Facilito (YYYY-MM-DD o YYYYMMDD)',
+  })
+  async getFacilitoGroupedReportByDate(
+    @Req() request: Request,
+    @Param('date') date: string,
+  ): Promise<ApiResponse> {
+    try {
+      this.logger.log(
+        `Sending getFacilitoGroupedReportByDate request for date: ${date}`,
+      );
+      const response: FacilitoGroupedReportResponse[] = await sendKafkaRequest<
+        FacilitoGroupedReportResponse[]
+      >(
+        this.kafkaProxy.send<FacilitoGroupedReportResponse[], string>(
+          this.kafkaClient,
+          'epaa-legacy.accounting.get-facilito-grouped-report-by-date',
+          date,
+        ),
+      );
+      return new ApiResponse(
+        'Facilito grouped report retrieved successfully!',
+        response,
+        request.url,
+      );
+    } catch (error: unknown) {
+      if (error instanceof RpcException) {
+        throw error;
+      }
+      const err = error instanceof Error ? error : new Error(String(error));
+      this.logger.error(
+        `Error in getFacilitoGroupedReportByDate: ${err.message}`,
+        err.stack,
+      );
+      throw new RpcException(
+        typeof error === 'object' && error !== null ? error : err.message,
+      );
+    }
+  }
+
+  @Get('get-facilito-daily-collection-detail-by-date/:date')
+  @ApiOperation({
+    summary:
+      'Method GET - Get Facilito Daily Collection Detail by Date (Legacy)',
+    description:
+      'Obtiene el detalle factura por factura de recaudación Facilito (corte de caja 16:00 del día anterior a 15:59:59 del día indicado).',
+  })
+  @ApiParam({
+    name: 'date',
+    required: true,
+    type: String,
+    example: '2026-12-08',
+    description: 'Fecha de cierre de caja Facilito (YYYY-MM-DD o YYYYMMDD)',
+  })
+  async getFacilitoDailyCollectionDetailByDate(
+    @Req() request: Request,
+    @Param('date') date: string,
+  ): Promise<ApiResponse> {
+    try {
+      this.logger.log(
+        `Sending getFacilitoDailyCollectionDetailByDate request for date: ${date}`,
+      );
+      const response: FacilitoDailyCollectionDetailResponse[] =
+        await sendKafkaRequest<FacilitoDailyCollectionDetailResponse[]>(
+          this.kafkaProxy.send<FacilitoDailyCollectionDetailResponse[], string>(
+            this.kafkaClient,
+            'epaa-legacy.accounting.get-facilito-daily-collection-detail-by-date',
+            date,
+          ),
+        );
+      return new ApiResponse(
+        'Facilito daily collection detail retrieved successfully!',
+        response,
+        request.url,
+      );
+    } catch (error: unknown) {
+      if (error instanceof RpcException) {
+        throw error;
+      }
+      const err = error instanceof Error ? error : new Error(String(error));
+      this.logger.error(
+        `Error in getFacilitoDailyCollectionDetailByDate: ${err.message}`,
+        err.stack,
+      );
+      throw new RpcException(
+        typeof error === 'object' && error !== null ? error : err.message,
+      );
     }
   }
 
