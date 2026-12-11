@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpException,
   Inject,
   Logger,
   OnModuleInit,
@@ -22,14 +23,18 @@ import { extname, join } from 'path';
 import { renameSync } from 'fs';
 import { ClientKafka, RpcException } from '@nestjs/microservices';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
   ApiConsumes,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiQuery,
   ApiSecurity,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { UpdateReadingRequest } from '../../domain/schemas/dto/request/update-reading.request';
 import { UpdateSpecialReadingRequest } from '../../domain/schemas/dto/request/update-special-reading.request';
@@ -68,6 +73,13 @@ import { AccessTokenPayload } from '../../../../../../shared/utils/interfaces/us
 import { LecturistLocationQueryDto } from '../../domain/schemas/dto/request/LecturistLocationQueryDto';
 import { GetMovilePackConnectionsUseCase } from '../../application/use-cases/GetMovilePackConnectionsUseCase';
 import { GetMovilePackConnectionsDto } from '../../domain/schemas/dto/request/filters.request';
+import { GetConnectionReadingDetailHistoryUseCase } from '../../application/use-cases/get-connection-reading-detail-history.use-case';
+import { GetConnectionReadingDetailHistoryQueryDto } from '../../domain/schemas/dto/request/get-connection-reading-detail-history.request';
+import {
+  ConnectionReadingDetailHistoryApiResponse,
+  ConnectionReadingDetailResponse,
+} from '../../domain/schemas/dto/response/connection-reading-detail.response';
+import { statusCode } from '../../../../../../settings/environments/status-code';
 
 const READINGS_IMAGES_DIR = '/home/sigepaa/sigepaa/images/readings';
 
@@ -89,6 +101,7 @@ export class ReadingGatewayController {
     private readonly distributeEmelnorteTrashRateUseCase: DistributeEmelnorteTrashRateUseCase,
     private readonly assignConnectionTrashRateUseCase: AssignConnectionTrashRateUseCase,
     private readonly getMovilePackConnectionsUseCase: GetMovilePackConnectionsUseCase,
+    private readonly getConnectionReadingDetailHistoryUseCase: GetConnectionReadingDetailHistoryUseCase,
   ) {}
 
   /** Extracts the authenticated user id set by AuthGuard onto the request. */
@@ -967,6 +980,63 @@ export class ReadingGatewayController {
         err.stack,
       );
       throw new RpcException(err.message || err);
+    }
+  }
+
+  @Get('get-connection-reading-detail-history')
+  @ApiOperation({
+    summary: 'Method GET - Get Connection Reading Detail History',
+    description:
+      'Retrieves the detailed reading history for a connection by cadastral key within a YYYY-MM month range, including coordinates, creator, updaters, photos, and observations.',
+  })
+  @ApiOkResponse({
+    description: 'Connection reading detail history retrieved successfully',
+    type: ConnectionReadingDetailHistoryApiResponse,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid cadastralKey or date range (expected YYYY-MM format and fromMonth <= toMonth)',
+  })
+  @ApiNotFoundResponse({
+    description:
+      'No reading details found for the given cadastral key and date range',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Missing or invalid Bearer JWT token',
+  })
+  async getConnectionReadingDetailHistory(
+    @Query() query: GetConnectionReadingDetailHistoryQueryDto,
+    @Req() request: Request,
+  ): Promise<ApiResponse> {
+    try {
+      const response: ConnectionReadingDetailResponse[] =
+        await this.getConnectionReadingDetailHistoryUseCase.execute(query);
+
+      return new ApiResponse(
+        `Connection reading detail history for cadastral key ${query.cadastralKey} (${query.fromMonth} to ${query.toMonth}) retrieved successfully!`,
+        response,
+        request.url,
+        statusCode.SUCCESS,
+        response.length,
+      );
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : JSON.stringify(error);
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      this.logger.error(
+        `Error retrieving connection reading detail history for cadastral key ${query?.cadastralKey}: ${errorMessage}`,
+        errorStack,
+      );
+
+      if (error instanceof HttpException || error instanceof RpcException) {
+        throw error;
+      }
+
+      if (typeof error === 'object' && error !== null) {
+        throw new RpcException(error);
+      }
+
+      throw new RpcException(errorMessage);
     }
   }
 }

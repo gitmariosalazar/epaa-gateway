@@ -8,6 +8,8 @@ import { UpdateSpecialReadingUseCase } from '../../application/use-cases/update-
 import { ApplyPaymentAgreementUseCase } from '../../application/use-cases/apply-payment-agreement.use-case';
 import { DistributeEmelnorteTrashRateUseCase } from '../../application/use-cases/distribute-emelnorte-trash-rate.use-case';
 import { AssignConnectionTrashRateUseCase } from '../../application/use-cases/assign-connection-trash-rate.use-case';
+import { GetMovilePackConnectionsUseCase } from '../../application/use-cases/GetMovilePackConnectionsUseCase';
+import { GetConnectionReadingDetailHistoryUseCase } from '../../application/use-cases/get-connection-reading-detail-history.use-case';
 import { AuthGuard } from '../../../../../../auth/guard/auth.guard';
 
 describe('ReadingGatewayController - Trash Rate & Payment Agreement Endpoints', () => {
@@ -100,6 +102,14 @@ describe('ReadingGatewayController - Trash Rate & Payment Agreement Endpoints', 
         {
           provide: AssignConnectionTrashRateUseCase,
           useValue: mockAssignConnectionTrashRateUseCase,
+        },
+        {
+          provide: GetMovilePackConnectionsUseCase,
+          useValue: {},
+        },
+        {
+          provide: GetConnectionReadingDetailHistoryUseCase,
+          useValue: {},
         },
       ],
     })

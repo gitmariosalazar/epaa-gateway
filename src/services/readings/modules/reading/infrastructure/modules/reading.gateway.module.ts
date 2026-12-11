@@ -21,6 +21,9 @@ import { RealtimeReadingNotifierAdapter } from '../adapters/realtime-reading-not
 import { RealtimeAuditNotifierAdapter } from '../adapters/realtime-audit-notifier.adapter';
 import { AUDIT_REALTIME_NOTIFIER_PORT } from '../../application/ports/audit-realtime-notifier.port';
 import { GetMovilePackConnectionsUseCase } from '../../application/use-cases/GetMovilePackConnectionsUseCase';
+import { GetConnectionReadingDetailHistoryUseCase } from '../../application/use-cases/get-connection-reading-detail-history.use-case';
+import { CONNECTION_READING_DETAIL_HISTORY_PORT } from '../../application/ports/connection-reading-detail-history.port';
+import { KafkaConnectionReadingDetailHistoryAdapter } from '../adapters/kafka-connection-reading-detail-history.adapter';
 
 @Module({
   imports: [
@@ -72,6 +75,11 @@ import { GetMovilePackConnectionsUseCase } from '../../application/use-cases/Get
     DistributeEmelnorteTrashRateUseCase,
     AssignConnectionTrashRateUseCase,
     GetMovilePackConnectionsUseCase,
+    GetConnectionReadingDetailHistoryUseCase,
+    {
+      provide: CONNECTION_READING_DETAIL_HISTORY_PORT,
+      useClass: KafkaConnectionReadingDetailHistoryAdapter,
+    },
     {
       provide: READING_LEGACY_SYNC_PORT,
       useClass: KafkaReadingLegacySyncAdapter,
