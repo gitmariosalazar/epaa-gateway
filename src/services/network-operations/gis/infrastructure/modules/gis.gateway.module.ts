@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import { AUDIT_REALTIME_NOTIFIER_PORT } from '../../application/ports/audit-realtime-notifier.port';
 import { environments } from '../../../../../settings/environments/environments';
+import { HydraulicGisClientPort } from '../../application/ports/hydraulic-gis-client.port';
+import { HydraulicGisKafkaAdapter } from '../adapters/hydraulic-gis-kafka.adapter';
 import { GisGatewayController } from '../controller/gis.gateway.controller';
+import { HydraulicGisGatewayController } from '../controller/hydraulic-gis.gateway.controller';
 
 @Module({
   imports: [
@@ -38,8 +40,13 @@ import { GisGatewayController } from '../controller/gis.gateway.controller';
      * "did not subscribe to the corresponding reply topic" error.
      */
   ],
-  controllers: [GisGatewayController],
-  providers: [],
-  exports: [ClientsModule],
+  controllers: [GisGatewayController, HydraulicGisGatewayController],
+  providers: [
+    {
+      provide: HydraulicGisClientPort,
+      useClass: HydraulicGisKafkaAdapter,
+    },
+  ],
+  exports: [ClientsModule, HydraulicGisClientPort],
 })
 export class NetworkOperationsGatewayModule {}

@@ -14,6 +14,10 @@ import { environments } from '../../settings/environments/environments';
 import { IS_PUBLIC_KEY } from '../decorator/public.decorator';
 import { REQUIRE_APP_KEY } from '../decorator/require-app-key.decorator';
 import {
+  ALLOWED_USER_TYPES_KEY,
+  UserType,
+} from '../decorator/allowed-user-types.decorator';
+import {
   API_KEY_VALIDATOR,
   IApiKeyValidator,
 } from '../interfaces/api-key-validator.interface';
@@ -64,15 +68,15 @@ export class AuthGuard implements CanActivate {
         secret: environments.JWT_ACCESS_TOKEN_SECRET,
       });
 
-      const allowedUserTypes = this.reflector.getAllAndOverride<string[]>(
-        'user_types',
+      const allowedUserTypes = this.reflector.getAllAndOverride<UserType[]>(
+        ALLOWED_USER_TYPES_KEY,
         handlers,
       );
 
       // For @RequireAppKey() endpoints no explicit user-type restriction is
       // assumed when none is declared: any authenticated user type is valid.
       if (!requiresAppKey || allowedUserTypes) {
-        const userTypes = allowedUserTypes || ['employee'];
+        const userTypes: readonly string[] = allowedUserTypes || ['employee'];
         const userType: string = payload.user_type || 'employee';
 
         if (!userTypes.includes(userType)) {

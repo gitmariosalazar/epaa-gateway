@@ -70,6 +70,7 @@ describe('ReadingGatewayController - getConnectionReadingDetailHistory', () => {
     updatedBy: [],
     photos: [],
     observations: [],
+    conceptDetails: [],
   };
 
   beforeEach(async () => {

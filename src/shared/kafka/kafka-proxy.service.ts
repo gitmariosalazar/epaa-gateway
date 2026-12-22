@@ -85,6 +85,7 @@ export class KafkaProxyService {
     documents: 'documents_topic',
     network_operations: 'network_operations_topic',
     gis: 'network_operations_topic',
+    billing: 'billing_topic',
   };
 
   /**

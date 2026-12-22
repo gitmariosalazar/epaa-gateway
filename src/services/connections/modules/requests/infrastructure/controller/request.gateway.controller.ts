@@ -35,6 +35,7 @@ import { sendKafkaRequest } from '../../../../../../shared/utils/kafka/send.kafk
 import { KafkaProxyService } from '../../../../../../shared/kafka/kafka-proxy.service';
 import { UpdateRequestRequest } from '../../domain/schemas/dto/request/update-request.request';
 import { SubmitWithDocumentsRequest } from '../../domain/schemas/dto/request/submit-with-documents.request';
+import { SubmitWithDocumentsPayloadMapper } from '../../application/mappers/submit-with-documents-payload.mapper';
 import { SubmitCorrectionsRequest } from '../../domain/schemas/dto/request/submit-corrections.request';
 import { AssignAnalystToRequestRequest } from '../../domain/schemas/dto/request/assign-analyst.request';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -614,6 +615,10 @@ export class RequestGatewayController {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
+      const descriptions =
+        SubmitWithDocumentsPayloadMapper.parseDocumentDescriptions(
+          body.documentDescriptions,
+        );
 
       // Guarda cada archivo directo a disco y arma solo la referencia (sin base64)
       const documents = await Promise.all(
@@ -622,10 +627,16 @@ export class RequestGatewayController {
           return {
             documentTypeId: typeIds[idx] ?? typeIds[0] ?? '',
             originalName: file.originalname,
+            descriptionAdditional: descriptions[idx] || null,
             ...stored,
           };
         }),
       );
+
+      const additionalInfo =
+        SubmitWithDocumentsPayloadMapper.parseAdditionalInfo(
+          body.additionalInfo,
+        );
 
       const payload = {
         clientId: body.clientId,
@@ -634,12 +645,11 @@ export class RequestGatewayController {
         connectionType: body.connectionType,
         propertyUse: body.propertyUse,
         address: body.address,
-        cadastralKey: body.cadastralKey,
+        cadastralKey:
+          body.cadastralKey === 'null' ? null : (body.cadastralKey ?? null),
         longitude: body.longitude ? Number(body.longitude) : null,
         latitude: body.latitude ? Number(body.latitude) : null,
-        additionalInfo: body.additionalInfo
-          ? JSON.parse(body.additionalInfo as unknown as string)
-          : {},
+        additionalInfo,
         documents,
         requestTypeId: body.requestTypeId ? Number(body.requestTypeId) : 1,
         acometidaId: body.acometidaId ?? null,

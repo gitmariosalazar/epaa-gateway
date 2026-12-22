@@ -242,4 +242,46 @@ export class CustomerGatewayController {
       throw new RpcException(error as string | object);
     }
   }
+
+  @Get('get-professions')
+  @ApiOperation({
+    summary: 'Method GET - Get professions',
+    description:
+      'The endpoint allows you to retrieve professions from the system with pagination and optional search',
+  })
+  async getProfessions(
+    @Req() request: Request,
+    @Query('search') search?: string | null,
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ): Promise<ApiResponse> {
+    try {
+      const normalizedSearch =
+        typeof search === 'string' && search.trim().length > 0
+          ? search.trim()
+          : null;
+      const parsedLimit = Number(limit);
+      const parsedOffset = Number(offset);
+
+      const response = await sendKafkaRequest(
+        this.kafkaProxy.send(this.customerClient, 'customers.get-professions', {
+          search: normalizedSearch,
+          limit:
+            Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 100,
+          offset:
+            Number.isFinite(parsedOffset) && parsedOffset >= 0
+              ? parsedOffset
+              : 0,
+        }),
+      );
+
+      return new ApiResponse(
+        `Professions retrieved successfully!`,
+        response,
+        request.url,
+      );
+    } catch (error) {
+      throw new RpcException(error as string | object);
+    }
+  }
 }

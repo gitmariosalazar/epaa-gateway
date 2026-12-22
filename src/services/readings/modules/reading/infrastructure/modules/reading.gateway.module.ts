@@ -6,6 +6,7 @@ import { ReadingReportDashboardGatewayController } from '../controller/reading.r
 import { ReadingAnalyticsGatewayController } from '../controller/reading-analytics.gateway.controller';
 import { ReadingImagesGatewayController } from '../controller/reading-images.gateway.controller';
 import { KafkaEpaaLegacyModule } from '../../../../../../services/epaa-legacy/modules/kafka/kafka-epaa-legacy.module';
+import { KafkaConnectionsModule } from '../../../../../../services/connections/kafka/kafka-connections.module';
 import { ReadingAuditGatewayController } from '../controller/reading-audit.gateway.controller';
 import { CreateReadingUseCase } from '../../application/use-cases/create-reading.use-case';
 import { UpdateCurrentReadingUseCase } from '../../application/use-cases/update-current-reading.use-case';
@@ -24,6 +25,8 @@ import { GetMovilePackConnectionsUseCase } from '../../application/use-cases/Get
 import { GetConnectionReadingDetailHistoryUseCase } from '../../application/use-cases/get-connection-reading-detail-history.use-case';
 import { CONNECTION_READING_DETAIL_HISTORY_PORT } from '../../application/ports/connection-reading-detail-history.port';
 import { KafkaConnectionReadingDetailHistoryAdapter } from '../adapters/kafka-connection-reading-detail-history.adapter';
+import { CONNECTION_OWNERSHIP_PORT } from '../../application/ports/connection-ownership.port';
+import { KafkaConnectionOwnershipAdapter } from '../adapters/kafka-connection-ownership.adapter';
 
 @Module({
   imports: [
@@ -59,6 +62,11 @@ import { KafkaConnectionReadingDetailHistoryAdapter } from '../adapters/kafka-co
      * "did not subscribe to the corresponding reply topic" error.
      */
     KafkaEpaaLegacyModule,
+    /**
+     * Reuses the singleton CONNECTION_KAFKA_CLIENT for customer connection
+     * ownership verification without creating a duplicate consumer group.
+     */
+    KafkaConnectionsModule,
   ],
   controllers: [
     ReadingGatewayController,
@@ -79,6 +87,10 @@ import { KafkaConnectionReadingDetailHistoryAdapter } from '../adapters/kafka-co
     {
       provide: CONNECTION_READING_DETAIL_HISTORY_PORT,
       useClass: KafkaConnectionReadingDetailHistoryAdapter,
+    },
+    {
+      provide: CONNECTION_OWNERSHIP_PORT,
+      useClass: KafkaConnectionOwnershipAdapter,
     },
     {
       provide: READING_LEGACY_SYNC_PORT,

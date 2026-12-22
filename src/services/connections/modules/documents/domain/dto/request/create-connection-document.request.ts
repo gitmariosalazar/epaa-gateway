@@ -79,6 +79,14 @@ export class CreateConnectionDocumentRequest {
   validationStatus!: string;
 
   @ApiProperty({
+    example: 'Additional description about the document',
+    description: 'Additional description for the document',
+    required: false,
+    type: String,
+  })
+  descriptionAdditional?: string;
+
+  @ApiProperty({
     example: 'Document is valid and properly signed',
     description: 'Observations or comments about the document',
     required: false,

@@ -49,6 +49,7 @@ import { NotificationGatewayModule } from './services/notifications/modules/infr
 import { DocumentsFactoryModule } from './services/documents/factory/documents-factory.module';
 import { ImageServeModule } from './shared/files/files-serve.module';
 import { NetworkOperationsGatewayModule } from './services/network-operations/gis/infrastructure/modules/gis.gateway.module';
+import { BillingFactoryModule } from './services/billing/factory/billing.factory.module';
 
 @Module({
   imports: [
@@ -99,6 +100,7 @@ import { NetworkOperationsGatewayModule } from './services/network-operations/gi
     ImageServeModule,
     AuthCoreModule,
     NetworkOperationsGatewayModule,
+    BillingFactoryModule,
     JwtModule.register({
       global: true,
       secret: process.env.JWT_SECRET,

@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ConceptDetailResponse } from './reading-basic.response';
 
 export class ReadingLocationResponse {
   @ApiProperty({
@@ -102,6 +103,89 @@ export class ReadingObservationResponse {
     description: 'Fecha de creación de la observación',
   })
   createdAt!: string | Date | null;
+}
+
+export class ReadingConceptDetailResponse implements ConceptDetailResponse {
+  @ApiProperty({
+    example: 'AGUA',
+    description: 'Código del concepto de cobro',
+  })
+  code!: string;
+
+  @ApiProperty({
+    example: 'Servicio de Agua Potable',
+    description: 'Nombre del concepto de cobro',
+  })
+  name!: string;
+
+  @ApiProperty({
+    example: 1,
+    description: 'Orden de presentación del concepto',
+  })
+  order!: number;
+
+  @ApiProperty({
+    example: 12.5,
+    description: 'Valor monetario calculado del concepto',
+  })
+  amount!: number;
+
+  @ApiProperty({
+    example: 'base + (consumo - limite) * adicional',
+    description: 'Fórmula aplicada para el cálculo del concepto',
+  })
+  formula!: string;
+
+  @ApiProperty({
+    example: 1,
+    description: 'Identificador del concepto de cobro',
+  })
+  conceptId!: number;
+
+  @ApiProperty({
+    example: 'Consumo mensual de agua potable',
+    description: 'Descripción del concepto de cobro',
+  })
+  description!: string;
+
+  @ApiPropertyOptional({
+    example: 0,
+    nullable: true,
+    description: 'Valor por defecto configurado para el concepto',
+  })
+  defaultValue!: any;
+
+  @ApiProperty({
+    example: 'PLIEGO-2026-V1',
+    description: 'Versión del pliego tarifario aplicada',
+  })
+  tariffVersion!: string;
+
+  @ApiProperty({
+    example: 12.5,
+    description: 'Base de cálculo utilizada para el concepto',
+  })
+  calculationBase!: number;
+
+  @ApiProperty({
+    example: 'TARIFA',
+    description: 'Tipo de cálculo del concepto',
+  })
+  calculationType!: string;
+
+  @ApiProperty({
+    example: true,
+    description: 'Indica si el concepto corresponde a un servicio de la empresa',
+  })
+  isCompanyService!: boolean;
+
+  @ApiPropertyOptional({
+    example: 0.35,
+    nullable: true,
+    type: Number,
+    description: 'Porcentaje aplicado sobre la base de cálculo',
+  })
+  percentageApplied!: number | null;
 }
 
 export class ConnectionReadingDetailResponse {
@@ -232,6 +316,13 @@ export class ConnectionReadingDetailResponse {
     description: 'Observaciones detalladas vinculadas a la lectura',
   })
   observations!: ReadingObservationResponse[];
+
+  @ApiPropertyOptional({
+    type: [ReadingConceptDetailResponse],
+    nullable: true,
+    description: 'Detalles de los conceptos asociados a la lectura',
+  })
+  conceptDetails!: ReadingConceptDetailResponse[] | null;
 }
 
 export class ConnectionReadingDetailHistoryApiResponse {

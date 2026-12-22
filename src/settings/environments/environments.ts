@@ -147,6 +147,11 @@ interface EnvironmentVariables {
   GATEWAY_NETWORK_OPERATIONS_KAFKA_CLIENT_ID: string;
   GATEWAY_NETWORK_OPERATIONS_KAFKA_GROUP_ID: string;
 
+  // Billing Service Kafka clients
+  GATEWAY_BILLING_KAFKA_CLIENT: string;
+  GATEWAY_BILLING_KAFKA_CLIENT_ID: string;
+  GATEWAY_BILLING_KAFKA_GROUP_ID: string;
+
   // Documents Service Kafka clients
   GATEWAY_DOCUMENTS_KAFKA_CLIENT: string;
   GATEWAY_DOCUMENTS_KAFKA_CLIENT_ID: string;
@@ -304,6 +309,17 @@ const envVarsSchema: Joi.ObjectSchema<EnvironmentVariables> = Joi.object({
   GATEWAY_NETWORK_OPERATIONS_KAFKA_CLIENT: Joi.string().required(),
   GATEWAY_NETWORK_OPERATIONS_KAFKA_CLIENT_ID: Joi.string().required(),
   GATEWAY_NETWORK_OPERATIONS_KAFKA_GROUP_ID: Joi.string().required(),
+
+  // Billing Service Kafka clients (optional with safe defaults so existing envs never break)
+  GATEWAY_BILLING_KAFKA_CLIENT: Joi.string()
+    .optional()
+    .default('GATEWAY_BILLING_KAFKA_CLIENT'),
+  GATEWAY_BILLING_KAFKA_CLIENT_ID: Joi.string()
+    .optional()
+    .default('billing-gateway-client'),
+  GATEWAY_BILLING_KAFKA_GROUP_ID: Joi.string()
+    .optional()
+    .default('billing-gateway-group'),
 
   // Documents Service Kafka clients
   GATEWAY_DOCUMENTS_KAFKA_CLIENT: Joi.string().required(),
@@ -570,6 +586,14 @@ export const environments = {
   GATEWAY_NETWORK_OPERATIONS_KAFKA_GROUP_ID:
     envVars.GATEWAY_NETWORK_OPERATIONS_KAFKA_GROUP_ID ||
     'network-operations-gateway-group',
+
+  // Billing Service Kafka clients
+  GATEWAY_BILLING_KAFKA_CLIENT:
+    envVars.GATEWAY_BILLING_KAFKA_CLIENT || 'GATEWAY_BILLING_KAFKA_CLIENT',
+  GATEWAY_BILLING_KAFKA_CLIENT_ID:
+    envVars.GATEWAY_BILLING_KAFKA_CLIENT_ID || 'billing-gateway-client',
+  GATEWAY_BILLING_KAFKA_GROUP_ID:
+    envVars.GATEWAY_BILLING_KAFKA_GROUP_ID || 'billing-gateway-group',
 
   // Documents Service Kafka clients
   GATEWAY_DOCUMENTS_KAFKA_CLIENT: envVars.GATEWAY_DOCUMENTS_KAFKA_CLIENT,

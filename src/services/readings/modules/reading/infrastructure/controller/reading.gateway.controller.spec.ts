@@ -1,4 +1,15 @@
+jest.mock('../../../../../../settings/environments/environments', () => ({
+  environments: {
+    READINGS_KAFKA_CLIENT: 'READINGS_KAFKA_CLIENT',
+    CONNECTION_KAFKA_CLIENT: 'CONNECTION_KAFKA_CLIENT',
+    JWT_ACCESS_TOKEN_SECRET: 'test-jwt-secret',
+  },
+}));
+
+import { Reflector } from '@nestjs/core';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { ALLOWED_USER_TYPES_KEY } from '../../../../../../auth/decorator/allowed-user-types.decorator';
 import { ReadingGatewayController } from './reading.gateway.controller';
 import { environments } from '../../../../../../settings/environments/environments';
 import { KafkaProxyService } from '../../../../../../shared/kafka/kafka-proxy.service';
@@ -17,6 +28,7 @@ describe('ReadingGatewayController - Trash Rate & Payment Agreement Endpoints', 
   let mockApplyPaymentAgreementUseCase: { execute: jest.Mock };
   let mockDistributeEmelnorteTrashRateUseCase: { execute: jest.Mock };
   let mockAssignConnectionTrashRateUseCase: { execute: jest.Mock };
+  let mockGetConnectionReadingDetailHistoryUseCase: { execute: jest.Mock };
 
   beforeEach(async () => {
     mockApplyPaymentAgreementUseCase = {
@@ -68,6 +80,10 @@ describe('ReadingGatewayController - Trash Rate & Payment Agreement Endpoints', 
       }),
     };
 
+    mockGetConnectionReadingDetailHistoryUseCase = {
+      execute: jest.fn().mockResolvedValue([]),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ReadingGatewayController],
       providers: [
@@ -109,7 +125,7 @@ describe('ReadingGatewayController - Trash Rate & Payment Agreement Endpoints', 
         },
         {
           provide: GetConnectionReadingDetailHistoryUseCase,
-          useValue: {},
+          useValue: mockGetConnectionReadingDetailHistoryUseCase,
         },
       ],
     })
@@ -176,6 +192,60 @@ describe('ReadingGatewayController - Trash Rate & Payment Agreement Endpoints', 
       expect(mockAssignConnectionTrashRateUseCase.execute).toHaveBeenCalledWith(dto);
       expect(response.message[0]).toContain('22-492');
       expect(response.data.assignedAmount).toBe(20.44);
+    });
+  });
+
+  describe('getConnectionReadingDetailHistory', () => {
+    it('should allow both employee and customer user types via @AllowedUserTypes metadata', () => {
+      const reflector = new Reflector();
+      const allowedTypes = reflector.get<string[]>(
+        ALLOWED_USER_TYPES_KEY,
+        ReadingGatewayController.prototype.getConnectionReadingDetailHistory,
+      );
+      expect(allowedTypes).toEqual(['employee', 'customer']);
+    });
+
+    it('should map authenticated customer token to ReadingHistoryActor and delegate to use case', async () => {
+      const query = {
+        cadastralKey: '32-721',
+        fromMonth: '2026-07',
+        toMonth: '2026-12',
+      };
+      const customerUser = {
+        sub: 'cd4a30e0-28e2-4b15-83ac-7f74080d2fb7',
+        cliente_id: '1001667532',
+        email: 'customer@example.com',
+        user_type: 'customer',
+      } as any;
+
+      await controller.getConnectionReadingDetailHistory(
+        query,
+        mockRequest,
+        customerUser,
+      );
+
+      expect(
+        mockGetConnectionReadingDetailHistoryUseCase.execute,
+      ).toHaveBeenCalledWith(query, {
+        userType: 'customer',
+        userId: 'cd4a30e0-28e2-4b15-83ac-7f74080d2fb7',
+        clientId: '1001667532',
+      });
+    });
+
+    it('should throw ForbiddenException when authenticated user context is missing', async () => {
+      const query = {
+        cadastralKey: '32-721',
+        fromMonth: '2026-07',
+        toMonth: '2026-12',
+      };
+
+      await expect(
+        controller.getConnectionReadingDetailHistory(query, mockRequest),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockGetConnectionReadingDetailHistoryUseCase.execute,
+      ).not.toHaveBeenCalled();
     });
   });
 });

@@ -61,6 +61,7 @@ describe('KafkaConnectionReadingDetailHistoryAdapter', () => {
         updatedBy: [],
         photos: [],
         observations: [],
+        conceptDetails: [],
       },
     ];
 

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpException,
   Inject,
@@ -27,6 +28,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiConsumes,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -60,6 +62,8 @@ import {
 } from '../../domain/schemas/dto/response/reading-basic.response';
 import { NoveltyResponse } from '../../domain/schemas/dto/response/novelty.response';
 import { RequireAppKey } from '../../../../../../auth/decorator/require-app-key.decorator';
+import { AllowedUserTypes } from '../../../../../../auth/decorator/allowed-user-types.decorator';
+import { CurrentUser } from '../../../../../../auth/decorator/current-user.decorator';
 import { CreateReadingUseCase } from '../../application/use-cases/create-reading.use-case';
 import { UpdateCurrentReadingUseCase } from '../../application/use-cases/update-current-reading.use-case';
 import { UpdateSpecialReadingUseCase } from '../../application/use-cases/update-special-reading.use-case';
@@ -79,6 +83,7 @@ import {
   ConnectionReadingDetailHistoryApiResponse,
   ConnectionReadingDetailResponse,
 } from '../../domain/schemas/dto/response/connection-reading-detail.response';
+import { ReadingHistoryActor } from '../../domain/types/reading-history-actor';
 import { statusCode } from '../../../../../../settings/environments/status-code';
 
 const READINGS_IMAGES_DIR = '/home/sigepaa/sigepaa/images/readings';
@@ -983,11 +988,12 @@ export class ReadingGatewayController {
     }
   }
 
+  @AllowedUserTypes('employee', 'customer')
   @Get('get-connection-reading-detail-history')
   @ApiOperation({
     summary: 'Method GET - Get Connection Reading Detail History',
     description:
-      'Retrieves the detailed reading history for a connection by cadastral key within a YYYY-MM month range, including coordinates, creator, updaters, photos, and observations.',
+      'Retrieves the detailed reading history for a connection by cadastral key within a YYYY-MM month range, including coordinates, creator, updaters, photos, and observations. Accessible by employees and by customers strictly for their own connections.',
   })
   @ApiOkResponse({
     description: 'Connection reading detail history retrieved successfully',
@@ -1004,13 +1010,22 @@ export class ReadingGatewayController {
   @ApiUnauthorizedResponse({
     description: 'Missing or invalid Bearer JWT token',
   })
+  @ApiForbiddenResponse({
+    description:
+      'Authenticated user does not have permission to access readings for this connection',
+  })
   async getConnectionReadingDetailHistory(
     @Query() query: GetConnectionReadingDetailHistoryQueryDto,
     @Req() request: Request,
+    @CurrentUser() user?: AccessTokenPayload,
   ): Promise<ApiResponse> {
     try {
+      const actor = this.toReadingHistoryActor(user, request);
       const response: ConnectionReadingDetailResponse[] =
-        await this.getConnectionReadingDetailHistoryUseCase.execute(query);
+        await this.getConnectionReadingDetailHistoryUseCase.execute(
+          query,
+          actor,
+        );
 
       return new ApiResponse(
         `Connection reading detail history for cadastral key ${query.cadastralKey} (${query.fromMonth} to ${query.toMonth}) retrieved successfully!`,
@@ -1038,5 +1053,32 @@ export class ReadingGatewayController {
 
       throw new RpcException(errorMessage);
     }
+  }
+
+  /**
+   * Adapts the JWT payload attached by AuthGuard into the domain-level
+   * ReadingHistoryActor (Infrastructure -> Domain translation).
+   */
+  private toReadingHistoryActor(
+    user: AccessTokenPayload | undefined,
+    request: Request,
+  ): ReadingHistoryActor {
+    const resolvedUser =
+      user ?? ((request as unknown as { user?: AccessTokenPayload })?.user);
+
+    if (!resolvedUser?.sub) {
+      throw new ForbiddenException(
+        'Authenticated user context is missing from the request.',
+      );
+    }
+
+    const userType =
+      resolvedUser.user_type === 'customer' ? 'customer' : 'employee';
+
+    return {
+      userType,
+      userId: resolvedUser.sub,
+      clientId: resolvedUser.cliente_id,
+    };
   }
 }
