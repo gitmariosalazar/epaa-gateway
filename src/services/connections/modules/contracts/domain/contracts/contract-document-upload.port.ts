@@ -4,10 +4,13 @@ export const CONTRACT_DOCUMENT_UPLOAD_PORT = Symbol(
   'CONTRACT_DOCUMENT_UPLOAD_PORT',
 );
 
+export type ContractUploadStage = 'CONTRATO_GENERADO' | 'CONTRATO_FIRMADO';
+
 export interface UploadSignedContractParams {
   readonly file: Express.Multer.File;
   readonly contractId: string;
-  readonly signatureStatus: ContractSignatureStatus;
+  readonly signatureStatus?: ContractSignatureStatus | 'PENDIENTE';
+  readonly stage?: ContractUploadStage;
   readonly uploadedBy: string;
   readonly solicitudId?: string;
   readonly documentTypeCode?: string;
@@ -25,8 +28,8 @@ export interface UploadedSignedContractReference {
 /**
  * IContractDocumentUploadPort — Domain Port (DIP & ISP)
  *
- * Abstracts physical storage of signed contract files so `ContractsGatewayController`
- * never couples directly to HTTP/MinIO/documents-service transport details.
+ * Abstracts physical storage of generated and signed contract PDFs so
+ * `ContractsGatewayController` never couples to HTTP/MinIO transport details.
  */
 export interface IContractDocumentUploadPort {
   uploadSignedContract(

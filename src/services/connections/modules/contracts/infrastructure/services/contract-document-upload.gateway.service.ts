@@ -98,10 +98,10 @@ export class ContractDocumentUploadGatewayService
       'metadatosExtras',
       JSON.stringify({
         proceso: 'ACOMETIDA_CONTRATO',
-        etapa: 'CONTRATO_FIRMADO',
+        etapa: params.stage ?? 'CONTRATO_FIRMADO',
         contractId: params.contractId,
         solicitudId: normalizedSolicitudId ?? null,
-        signatureStatus: params.signatureStatus,
+        signatureStatus: params.signatureStatus ?? 'PENDIENTE',
       }),
     );
 

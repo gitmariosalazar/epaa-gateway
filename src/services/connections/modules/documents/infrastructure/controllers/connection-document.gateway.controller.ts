@@ -45,6 +45,17 @@ interface RequestOwnershipLookup {
   clientId?: string;
 }
 
+interface CategorizedDossierGatewayResponse {
+  readonly solicitudId: string;
+  readonly numeroSolicitud: string;
+  readonly clienteId: string;
+  readonly [key: string]: unknown;
+}
+
+interface AuthenticatedGatewayRequest extends Request {
+  user?: AccessTokenPayload;
+}
+
 @Controller('connection-documents')
 @ApiTags('connection-documents')
 export class ConnectionDocumentGatewayController {
@@ -177,6 +188,58 @@ export class ConnectionDocumentGatewayController {
       );
     } catch (error) {
       this.logger.error('Error updating connection document', error);
+      const err = error instanceof RpcException ? error.getError() : error;
+      throw new RpcException(err as string | object);
+    }
+  }
+
+  @Get('solicitud/:solicitudIdOrNumber/expediente')
+  @UseGuards(AuthGuard)
+  @AllowedUserTypes('employee', 'customer')
+  @ApiOperation({
+    summary: 'Obtener el expediente documental categorizado de una solicitud',
+    description:
+      'Endpoint dedicado que consolida y categoriza todos los documentos de la solicitud (requisitos, comprobante de pago, informe técnico firmado, contratos generados/firmados y conformidad de instalación) con su estado normalizado y resumen.',
+  })
+  async getCategorizedDocumentDossier(
+    @Param('solicitudIdOrNumber') solicitudIdOrNumber: string,
+    @Req() request: AuthenticatedGatewayRequest,
+  ): Promise<ApiResponse> {
+    try {
+      const authUser = request.user;
+      const userType = authUser?.user_type ?? 'employee';
+      const customerClientId = authUser?.cliente_id ?? authUser?.sub ?? '';
+
+      const dossier = await sendKafkaRequest<CategorizedDossierGatewayResponse>(
+        this.kafkaProxy.send(
+          this.kafkaClient,
+          'connection-documents.get_categorized_dossier',
+          { solicitudIdOrNumber },
+        ),
+      );
+
+      if (
+        userType === 'customer' &&
+        String(dossier?.clienteId ?? '') !== String(customerClientId)
+      ) {
+        throw new RpcException({
+          statusCode: statusCode.FORBIDDEN,
+          message:
+            'No tiene permisos para acceder al expediente documental de esta solicitud.',
+        });
+      }
+
+      return new ApiResponse(
+        'Expediente documental categorizado obtenido exitosamente',
+        dossier,
+        request.url,
+        200,
+      );
+    } catch (error: unknown) {
+      this.logger.error(
+        `Error retrieving categorized document dossier for "${solicitudIdOrNumber}"`,
+        error,
+      );
       const err = error instanceof RpcException ? error.getError() : error;
       throw new RpcException(err as string | object);
     }
