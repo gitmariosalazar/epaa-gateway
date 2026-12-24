@@ -33,6 +33,17 @@ import { ApiResponse } from '../../../../../../shared/errors/responses/ApiRespon
 import { sendKafkaRequest } from '../../../../../../shared/utils/kafka/send.kafka.request';
 import { CreateConnectionRequest } from '../../domain/schemas/dto/request/create.connection.request';
 import { MeterChangeDetail } from '../../domain/schemas/dto/request/change-meter.connection.request';
+import {
+  AdvanceDashboardStatsPayload,
+  AdvanceDashboardStatsQueryDto,
+  DashboardUpdatedRecordsPayload,
+  DashboardUpdatedRecordsQueryDto,
+} from '../../domain/schemas/dto/request/advance-dashboard-stats.query.dto';
+import {
+  DashboardAdvanceResponse,
+  DashboardUpdatedRecordsResponse,
+  LiveMapConnectionResponse,
+} from '../../domain/schemas/dto/response/dashboard.response';
 import { AuthGuard } from '../../../../../../auth/guard/auth.guard';
 import { AllowedUserTypes } from '../../../../../../auth/decorator/allowed-user-types.decorator';
 import {
@@ -73,26 +84,82 @@ export class ConnectionGatewayController {
   @ApiOperation({
     summary: 'Method GET - Get advancement dashboard stats',
     description:
-      'Retrieves consolidated stats for the connections advancement dashboard',
+      'Retrieves consolidated stats for the connections advancement dashboard, including facade coverage, meter updates, route locations, sector/zone scoping, and date-filtered updates across acometida, ciudadano, empresa, and predio tables.',
   })
   async getAdvanceDashboardStats(
     @Req() request: Request,
+    @Query() query: AdvanceDashboardStatsQueryDto,
   ): Promise<ApiResponse> {
     try {
-      this.logger.log(`Received request to get advancement dashboard stats`);
-      const response: any = await sendKafkaRequest(
-        this.kafkaProxy.send(
-          this.connectionKafkaClient,
-          'connections.get-advance-dashboard-stats',
-          {},
-        ),
+      const payload: AdvanceDashboardStatsPayload = {
+        ...(query.date ? { date: query.date } : {}),
+        ...(query.startDate ? { startDate: query.startDate } : {}),
+        ...(query.endDate ? { endDate: query.endDate } : {}),
+        ...(query.sector !== undefined ? { sector: query.sector } : {}),
+        ...(query.zoneId !== undefined ? { zoneId: query.zoneId } : {}),
+      };
+      this.logger.log(
+        `Received request to get advancement dashboard stats with filter: ${JSON.stringify(payload)}`,
       );
+      const response: DashboardAdvanceResponse =
+        await sendKafkaRequest<DashboardAdvanceResponse>(
+          this.kafkaProxy.send(
+            this.connectionKafkaClient,
+            'connections.get-advance-dashboard-stats',
+            payload,
+          ),
+        );
       return new ApiResponse(
         `Dashboard stats retrieved successfully!`,
         response,
         request.url,
       );
-    } catch (error) {
+    } catch (error: unknown) {
+      throw new RpcException(error as string | object);
+    }
+  }
+
+  @Get('dashboard/updated-records')
+  @ApiOperation({
+    summary: 'Method GET - List updated records for dashboard drill-down',
+    description:
+      'Retrieves paginated records updated on a given date or range across acometida, ciudadano, empresa, and predio tables, with optional sector, facade, and search filters.',
+  })
+  async getDashboardUpdatedRecords(
+    @Req() request: Request,
+    @Query() query: DashboardUpdatedRecordsQueryDto,
+  ): Promise<ApiResponse> {
+    try {
+      const payload: DashboardUpdatedRecordsPayload = {
+        ...(query.date ? { date: query.date } : {}),
+        ...(query.startDate ? { startDate: query.startDate } : {}),
+        ...(query.endDate ? { endDate: query.endDate } : {}),
+        ...(query.entity ? { entity: query.entity } : {}),
+        ...(query.sector !== undefined ? { sector: query.sector } : {}),
+        ...(query.hasFacade ? { hasFacade: query.hasFacade } : {}),
+        ...(query.search ? { search: query.search } : {}),
+        ...(query.limit !== undefined ? { limit: query.limit } : {}),
+        ...(query.offset !== undefined ? { offset: query.offset } : {}),
+      };
+      this.logger.log(
+        `Received request to list dashboard updated records with filter: ${JSON.stringify(payload)}`,
+      );
+      const response: DashboardUpdatedRecordsResponse =
+        await sendKafkaRequest<DashboardUpdatedRecordsResponse>(
+          this.kafkaProxy.send(
+            this.connectionKafkaClient,
+            'connections.get-dashboard-updated-records',
+            payload,
+          ),
+        );
+      return new ApiResponse(
+        `Dashboard updated records retrieved successfully!`,
+        response,
+        request.url,
+        200,
+        response.total,
+      );
+    } catch (error: unknown) {
       throw new RpcException(error as string | object);
     }
   }
@@ -137,7 +204,9 @@ export class ConnectionGatewayController {
   ): Promise<ApiResponse> {
     try {
       this.logger.log(`Received request to get live update map connections`);
-      const response: any = await sendKafkaRequest(
+      const response: LiveMapConnectionResponse[] = await sendKafkaRequest<
+        LiveMapConnectionResponse[]
+      >(
         this.kafkaProxy.send(
           this.connectionKafkaClient,
           'connections.get-live-update-map-connections',
