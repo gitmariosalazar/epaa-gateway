@@ -89,8 +89,8 @@ export class KafkaCrewsGatewayAdapter implements CrewsGatewayPort {
 
   createCrew(
     payload: CreateCrewCommandPayload,
-  ): Promise<CrewSummaryGatewayResponse> {
-    return this.dispatch<CrewSummaryGatewayResponse>('create', payload);
+  ): Promise<CrewDetailGatewayResponse> {
+    return this.dispatch<CrewDetailGatewayResponse>('create', payload);
   }
 
   findAllCrews(
@@ -138,20 +138,20 @@ export class KafkaCrewsGatewayAdapter implements CrewsGatewayPort {
 
   addCrewMember(
     payload: AddCrewMemberCommandPayload,
-  ): Promise<CrewDetailGatewayResponse> {
-    return this.dispatch<CrewDetailGatewayResponse>('add-member', payload);
+  ): Promise<CrewSummaryGatewayResponse> {
+    return this.dispatch<CrewSummaryGatewayResponse>('add-member', payload);
   }
 
   removeCrewMember(
     payload: RemoveCrewMemberCommandPayload,
-  ): Promise<CrewDetailGatewayResponse> {
-    return this.dispatch<CrewDetailGatewayResponse>('remove-member', payload);
+  ): Promise<CrewSummaryGatewayResponse> {
+    return this.dispatch<CrewSummaryGatewayResponse>('remove-member', payload);
   }
 
   syncCrewSpecialties(
     payload: SyncCrewSpecialtiesCommandPayload,
-  ): Promise<CrewDetailGatewayResponse> {
-    return this.dispatch<CrewDetailGatewayResponse>(
+  ): Promise<CrewSummaryGatewayResponse> {
+    return this.dispatch<CrewSummaryGatewayResponse>(
       'sync-specialties',
       payload,
     );
@@ -159,8 +159,8 @@ export class KafkaCrewsGatewayAdapter implements CrewsGatewayPort {
 
   syncCrewZones(
     payload: SyncCrewZonesCommandPayload,
-  ): Promise<CrewDetailGatewayResponse> {
-    return this.dispatch<CrewDetailGatewayResponse>('sync-zones', payload);
+  ): Promise<CrewSummaryGatewayResponse> {
+    return this.dispatch<CrewSummaryGatewayResponse>('sync-zones', payload);
   }
 
   addCrewResource(

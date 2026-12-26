@@ -69,7 +69,7 @@ export class CrewsGatewayService {
   createCrew(
     payload: CreateCrewGatewayRequest,
     actorUserId: string | undefined,
-  ): Promise<CrewSummaryGatewayResponse> {
+  ): Promise<CrewDetailGatewayResponse> {
     return this.gatewayPort.createCrew({
       ...payload,
       createdByUserId: this.requireActorUserId(actorUserId),
@@ -136,7 +136,7 @@ export class CrewsGatewayService {
     crewId: string,
     payload: AddCrewMemberGatewayRequest,
     actorUserId: string | undefined,
-  ): Promise<CrewDetailGatewayResponse> {
+  ): Promise<CrewSummaryGatewayResponse> {
     return this.gatewayPort.addCrewMember({
       ...payload,
       crewId,
@@ -149,7 +149,7 @@ export class CrewsGatewayService {
     workerId: string,
     exitReason: string | null | undefined,
     actorUserId: string | undefined,
-  ): Promise<CrewDetailGatewayResponse> {
+  ): Promise<CrewSummaryGatewayResponse> {
     return this.gatewayPort.removeCrewMember({
       crewId,
       workerId,
@@ -162,7 +162,7 @@ export class CrewsGatewayService {
     crewId: string,
     payload: SyncCrewSpecialtiesGatewayRequest,
     actorUserId: string | undefined,
-  ): Promise<CrewDetailGatewayResponse> {
+  ): Promise<CrewSummaryGatewayResponse> {
     return this.gatewayPort.syncCrewSpecialties({
       ...payload,
       crewId,
@@ -174,7 +174,7 @@ export class CrewsGatewayService {
     crewId: string,
     payload: SyncCrewZonesGatewayRequest,
     actorUserId: string | undefined,
-  ): Promise<CrewDetailGatewayResponse> {
+  ): Promise<CrewSummaryGatewayResponse> {
     return this.gatewayPort.syncCrewZones({
       ...payload,
       crewId,

@@ -136,7 +136,7 @@ export interface CrewsGatewayPort {
   getCatalogs(): Promise<CrewCatalogsGatewayResponse>;
   createCrew(
     payload: CreateCrewCommandPayload,
-  ): Promise<CrewSummaryGatewayResponse>;
+  ): Promise<CrewDetailGatewayResponse>;
   findAllCrews(
     filter?: FindCrewsQueryGatewayRequest,
   ): Promise<readonly CrewSummaryGatewayResponse[]>;
@@ -155,16 +155,16 @@ export interface CrewsGatewayPort {
   ): Promise<{ crewId: string; deleted: boolean }>;
   addCrewMember(
     payload: AddCrewMemberCommandPayload,
-  ): Promise<CrewDetailGatewayResponse>;
+  ): Promise<CrewSummaryGatewayResponse>;
   removeCrewMember(
     payload: RemoveCrewMemberCommandPayload,
-  ): Promise<CrewDetailGatewayResponse>;
+  ): Promise<CrewSummaryGatewayResponse>;
   syncCrewSpecialties(
     payload: SyncCrewSpecialtiesCommandPayload,
-  ): Promise<CrewDetailGatewayResponse>;
+  ): Promise<CrewSummaryGatewayResponse>;
   syncCrewZones(
     payload: SyncCrewZonesCommandPayload,
-  ): Promise<CrewDetailGatewayResponse>;
+  ): Promise<CrewSummaryGatewayResponse>;
   addCrewResource(
     payload: AddCrewResourceCommandPayload,
   ): Promise<CrewResourceGatewayResponse>;
