@@ -25,8 +25,11 @@ describe('ConnectionGatewayController - Dashboard Stats & Updated Records', () =
   const createMockDashboardResponse = (): DashboardAdvanceResponse => ({
     resumen: {
       total_universo: 100,
+      total_completadas: 50,
+      total_pendientes: 50,
       pct_progreso_total: 50,
       actualizaciones_hoy: 10,
+      actualizaciones_en_rango: 10,
     },
     historico: [],
     distribucion: [],
@@ -54,6 +57,7 @@ describe('ConnectionGatewayController - Dashboard Stats & Updated Records', () =
       pendientes: 60,
       porcentaje_actualizados: 40,
       actualizados_en_fecha: 5,
+      actualizados_en_rango: 5,
     },
     coberturaUbicacionRuta: {
       con_ubicacion_ruta: 75,

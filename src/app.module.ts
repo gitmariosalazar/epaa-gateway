@@ -22,6 +22,7 @@ import { WorkOrderHistoryGatewayModule } from './services/work-orders/modules/wo
 import { WorkOrderObservationGatewayModule } from './services/work-orders/modules/work-order-observation/infrastructure/modules/work-order-observation.gateway.module';
 import { DashboardGatewayModule } from './services/work-orders/modules/dashboard/infrastructure/modules/dashboard.gateway.module';
 import { ProcessWorkOrderGatewayModule } from './services/work-orders/modules/process-work-order/infrastructure/modules/process-work-order.gateway.module';
+import { CrewsGatewayModule } from './services/work-orders/modules/crews/infrastructure/modules/crews.gateway.module';
 import { InventoryGatewayModule } from './services/sigame-legacy/modules/inventory/modules/inventory.gateway.module';
 import { WorkerGatewayModule } from './services/workers/modules/workers/infrastructure/modules/worker.gateway.module';
 import { DetailWorkOrderMaterialGatewayModule } from './services/work-orders/modules/product-details/infrastructure/modules/detail-work-order-material.gateway.module';
@@ -75,6 +76,7 @@ import { BillingFactoryModule } from './services/billing/factory/billing.factory
     WorkTypeGatewayModule,
     WorkOrderGatewayModule,
     ProcessWorkOrderGatewayModule,
+    CrewsGatewayModule,
     DashboardGatewayModule,
     WorkOrderObservationGatewayModule,
     WorkOrderHistoryGatewayModule,
