@@ -4,6 +4,7 @@ import { TrashRateReportGatewayModule } from '../trash/infrastructure/modules/tr
 import { AccountingLegacyModule } from '../accounting/infrastructure/modules/accounting-legacy.gateway.module';
 import { MigrationLegacyGatewayModule } from '../migration/infrastructure/modules/migration-legacy.gateway.module';
 import { TankAnalyticsLegacyGatewayModule } from '../tank-analytics/infrastructure/modules/tank-analytics-legacy.gateway.module';
+import { LegacyRegistryGatewayModule } from '../legacy-registry/infrastructure/modules/legacy-registry.gateway.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { TankAnalyticsLegacyGatewayModule } from '../tank-analytics/infrastructu
     AccountingLegacyModule,
     MigrationLegacyGatewayModule,
     TankAnalyticsLegacyGatewayModule,
+    LegacyRegistryGatewayModule,
   ],
   controllers: [],
   providers: [],
