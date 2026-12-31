@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiConsumes,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -56,6 +57,12 @@ import { RemoveWorkerFromWorkOrderRequest } from '../../domain/dto/request/remov
 import { AdvanceWorkOrderStateRequest } from '../../domain/dto/request/advance-work-order-state.request';
 import { AddWorkOrderMaterialsBatchRequest } from '../../domain/dto/request/add-work-order-materials-batch.request';
 import { AddWorkersBatchToWorkOrderRequest } from '../../domain/dto/request/add-workers-batch-to-work-order.request';
+import {
+  OrdenTrabajoDetalleResponse,
+  OrdenTrabajoTrackingResponse,
+  OrdenTrabajoVistaClienteResponse,
+  WorkOrderListItemResponse,
+} from '../../domain/dto/response/work-orders-get.response';
 import { AccessTokenPayload } from '../../../../../../shared/utils/interfaces/user.payload';
 import { extractUserParams } from '../../../../utils/extract-user-params.util';
 import { WorkOrderAttachmentReferencePolicy } from '../../domain/policies/work-order-attachment-reference.policy';
@@ -963,6 +970,7 @@ export class ProcessWorkOrderGatewayController {
     description:
       'Consulta el detalle completo de la OT para su visualizacion en el portal del cliente.',
   })
+  @ApiOkResponse({ type: OrdenTrabajoDetalleResponse })
   async getOrdenTrabajoDetalleByNumeroOrden(
     @Query('numeroOrden') numeroOrden: string,
     @Req() request: Request,
@@ -989,6 +997,7 @@ export class ProcessWorkOrderGatewayController {
     description:
       'Consulta el tracking completo de la OT para su visualizacion en el portal del cliente.',
   })
+  @ApiOkResponse({ type: [OrdenTrabajoTrackingResponse] })
   async getOrdenTrabajoTrackingByNumeroOrden(
     @Query('searchValue') searchValue: string,
     @Req() request: Request,
@@ -1019,6 +1028,7 @@ export class ProcessWorkOrderGatewayController {
     description:
       'Consulta las OTs asociadas a una solicitud para su visualizacion en el portal del cliente.',
   })
+  @ApiOkResponse({ type: [OrdenTrabajoVistaClienteResponse] })
   async getOrdenesTrabajoBySolicitudId(
     @Query('solicitudId') solicitudId: string,
     @Req() request: Request,
@@ -1203,6 +1213,7 @@ export class ProcessWorkOrderGatewayController {
     description:
       'Consulta el listado completo de OTs con paginación para su visualización en el panel administrativo.',
   })
+  @ApiOkResponse({ type: [WorkOrderListItemResponse] })
   async getAllWorkOrders(
     @Req() request: Request,
     @Query('searchValue') searchValue?: string,

@@ -20,6 +20,12 @@ export class ProcessWorkOrderResponse {
   orderCode?: string;
 
   @ApiPropertyOptional({
+    example: '1001020304',
+    description: 'Cadastral key associated with the work order',
+  })
+  cadastralKey?: string;
+
+  @ApiPropertyOptional({
     example: 'PENDIENTE',
     description: 'Previous status code',
   })
