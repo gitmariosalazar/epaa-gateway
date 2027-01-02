@@ -5,6 +5,7 @@ import { AccountingLegacyModule } from '../accounting/infrastructure/modules/acc
 import { MigrationLegacyGatewayModule } from '../migration/infrastructure/modules/migration-legacy.gateway.module';
 import { TankAnalyticsLegacyGatewayModule } from '../tank-analytics/infrastructure/modules/tank-analytics-legacy.gateway.module';
 import { LegacyRegistryGatewayModule } from '../legacy-registry/infrastructure/modules/legacy-registry.gateway.module';
+import { CondonedDebtLegacyGatewayModule } from '../condoned-debt/infrastructure/modules/condoned-debt-legacy.gateway.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { LegacyRegistryGatewayModule } from '../legacy-registry/infrastructure/m
     MigrationLegacyGatewayModule,
     TankAnalyticsLegacyGatewayModule,
     LegacyRegistryGatewayModule,
+    CondonedDebtLegacyGatewayModule,
   ],
   controllers: [],
   providers: [],
